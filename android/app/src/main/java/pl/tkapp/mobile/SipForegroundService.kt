@@ -53,8 +53,10 @@ class SipForegroundService : Service() {
     override fun onBind(intent: Intent?): IBinder = binder
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_START) {
-            startInForeground()
+        when (intent?.action) {
+            ACTION_START -> startInForeground()
+            ACTION_ANSWER -> engine.answer()
+            ACTION_DECLINE, ACTION_CANCEL, ACTION_HANG_UP -> engine.hangup()
         }
         return START_NOT_STICKY
     }
@@ -141,16 +143,49 @@ class SipForegroundService : Service() {
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        return Notification.Builder(this, NOTIFICATION_CHANNEL)
+        val builder = Notification.Builder(this, NOTIFICATION_CHANNEL)
             .setSmallIcon(android.R.drawable.sym_action_call)
             .setContentTitle("TK App")
             .setContentText(SipForegroundNotificationText.from(state))
             .setContentIntent(openApp)
             .setCategory(Notification.CATEGORY_CALL)
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .build()
+
+        SipForegroundNotificationActions.forState(state).forEach { action ->
+            builder.addAction(buildNotificationAction(action))
+        }
+        return builder.build()
     }
+
+    private fun buildNotificationAction(action: SipNotificationAction): Notification.Action {
+        val (title, icon, command, requestCode) = when (action) {
+            SipNotificationAction.ANSWER ->
+                ActionSpec("Odbierz", android.R.drawable.sym_action_call, ACTION_ANSWER, 2002)
+            SipNotificationAction.DECLINE ->
+                ActionSpec("Odrzuć", android.R.drawable.ic_menu_close_clear_cancel, ACTION_DECLINE, 2003)
+            SipNotificationAction.CANCEL ->
+                ActionSpec("Anuluj", android.R.drawable.ic_menu_close_clear_cancel, ACTION_CANCEL, 2004)
+            SipNotificationAction.HANG_UP ->
+                ActionSpec("Zakończ", android.R.drawable.ic_menu_close_clear_cancel, ACTION_HANG_UP, 2005)
+        }
+        val commandIntent = Intent(this, SipForegroundService::class.java).setAction(command)
+        val pendingIntent = PendingIntent.getService(
+            this,
+            requestCode,
+            commandIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        return Notification.Action.Builder(icon, title, pendingIntent).build()
+    }
+
+    private data class ActionSpec(
+        val title: String,
+        val icon: Int,
+        val command: String,
+        val requestCode: Int
+    )
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -178,6 +213,10 @@ class SipForegroundService : Service() {
 
     companion object {
         const val ACTION_START = "pl.tkapp.mobile.action.START_SIP"
+        private const val ACTION_ANSWER = "pl.tkapp.mobile.action.ANSWER"
+        private const val ACTION_DECLINE = "pl.tkapp.mobile.action.DECLINE"
+        private const val ACTION_CANCEL = "pl.tkapp.mobile.action.CANCEL"
+        private const val ACTION_HANG_UP = "pl.tkapp.mobile.action.HANG_UP"
         private const val NOTIFICATION_CHANNEL = "tk_app_sip"
         private const val NOTIFICATION_ID = 2001
     }

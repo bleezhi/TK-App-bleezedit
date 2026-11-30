@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.widget.Toast
@@ -85,10 +86,25 @@ class MainActivity : ComponentActivity() {
         val account = pendingAccount
         pendingAccount = null
         if (granted && account != null) {
-            startSipService(account)
+            requestNotificationPermission(account)
         } else if (!granted) {
             Toast.makeText(this, "Mikrofon jest wymagany do połączeń SIP.", Toast.LENGTH_LONG).show()
         }
+    }
+
+    private val notificationPermissionRequest = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val account = pendingAccount
+        pendingAccount = null
+        if (!granted) {
+            Toast.makeText(
+                this,
+                "Powiadomienia są wyłączone. Połączenia przychodzące mogą nie być widoczne poza aplikacją.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+        account?.let(::startSipService)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -152,6 +168,18 @@ class MainActivity : ComponentActivity() {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             pendingAccount = account
             audioPermissionRequest.launch(Manifest.permission.RECORD_AUDIO)
+        } else {
+            requestNotificationPermission(account)
+        }
+    }
+
+    private fun requestNotificationPermission(account: SipAccount) {
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingAccount = account
+            notificationPermissionRequest.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
             startSipService(account)
         }

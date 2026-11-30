@@ -61,7 +61,8 @@ Pobierz plik `TK-App-*-Windows-x64-Setup.exe` z artefaktów GitHub Actions lub z
 - Wyciszanie mikrofonu przez PJSIP.
 - Wybór trasy audio: automatyczna, głośnik lub podłączony zestaw Bluetooth.
 - Android 12 i nowszy korzysta z `AudioManager.setCommunicationDevice()`; Android 8–11 używa starszego mechanizmu Bluetooth SCO, jeśli zestaw go obsługuje.
-- Aplikacja prosi o uprawnienie `RECORD_AUDIO` przed uruchomieniem stosu SIP.
+- Aplikacja prosi o uprawnienia `RECORD_AUDIO` i (na Androidzie 13+) `POST_NOTIFICATIONS` przed uruchomieniem stosu SIP.
+- Powiadomienie usługi SIP udostępnia akcje odbierania i odrzucania połączenia przychodzącego oraz anulowania / zakończenia połączenia.
 
 **Ważne:** kod Androida i biblioteka PJSIP są budowane w CI, a APK jest składany w ramach workflow. Nie oznacza to jeszcze potwierdzenia działania z prawdziwym kontem TK — rejestracja na serwerze i rzeczywista rozmowa nie zostały dotąd zweryfikowane w teście integracyjnym na urządzeniu.
 
@@ -114,7 +115,8 @@ Obecnie kompilowana jest architektura `arm64-v8a`. Obsługa emulatorów `x86_64`
 ## Stan rozwoju i ograniczenia Androida
 
 - **Rejestracja i rozmowy:** istnieje implementacja cyklu życia SIP, ale nie została jeszcze potwierdzona rzeczywistym połączeniem z kontem TK.
-- **Praca w tle:** silnik PJSUA2 jest obecnie powiązany z cyklem życia aktywności. Do niezawodnej obsługi rozmów po przejściu aplikacji w tło potrzebna jest usługa pierwszoplanowa (Foreground Service).
+- **Praca w tle:** silnik PJSUA2 jest własnością `SipForegroundService`, więc przeżywa odtworzenie aktywności i przejście aplikacji do tła. Android nadal może zakończyć proces; usługa używa `START_NOT_STICKY`, a hasło SIP nie jest utrwalane, więc automatyczne wznowienie rejestracji po śmierci procesu nie jest dostępne.
+- **Interfejs połączeń:** trwałe powiadomienie ma akcje odbierania / odrzucania połączeń przychodzących oraz anulowania / kończenia połączeń. Pełnoekranowy ekran połączenia i integracja z Android Telecom `ConnectionService` pozostają do zrobienia.
 - **Bluetooth:** obsługa tras audio jest zaimplementowana na poziomie platformy, ale wymaga testów na fizycznych urządzeniach — zarówno z zestawami klasycznymi, jak i BLE.
 - **Historia połączeń:** automatyczny zapis zdarzeń historii połączeń nie jest jeszcze zaimplementowany.
 - **Nagrywanie na Androidzie:** nie jest jeszcze zaimplementowane.

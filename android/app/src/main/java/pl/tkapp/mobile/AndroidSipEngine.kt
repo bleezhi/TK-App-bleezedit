@@ -29,8 +29,8 @@ import org.pjsip.pjsua2.pjsua_call_media_status
  *
  * This mirrors the desktop profile: UDP transport, Digest authentication,
  * 16 kHz mono audio, 20 ms frames, and the same codec preference order.
- * The endpoint currently lives while the owning activity is alive; a
- * foreground call service is a separate production step.
+ * The endpoint is owned by SipForegroundService, so it remains alive across
+ * activity recreation and backgrounding while the service process is running.
  */
 data class SipUiState(
     val registered: Boolean = false,
