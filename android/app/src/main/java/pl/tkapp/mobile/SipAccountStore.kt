@@ -38,6 +38,9 @@ class SipAccountStore(context: Context) {
     private val prefs = context.getSharedPreferences("sip_account", Context.MODE_PRIVATE)
 
     fun load(): SipAccount {
+        // Remove credentials left behind by older builds. Passwords are intentionally
+        // session-only and must never remain in the preferences file.
+        prefs.edit().remove("password").apply()
         val savedIdentityDomain = prefs.getString("identityDomain", null)
         val legacyDomain = prefs.getString("domain", "").orEmpty()
         val identityDomain = savedIdentityDomain
@@ -58,6 +61,7 @@ class SipAccountStore(context: Context) {
             .putString("authUsername", account.authUsername.trim())
             .putString("displayName", account.displayName.trim())
             .putString("identityDomain", account.identityDomain.trim())
+            .remove("password")
             .remove("domain")
             .remove("port")
             .apply()
