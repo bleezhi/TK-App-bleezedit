@@ -54,6 +54,7 @@ class MainActivity : ComponentActivity() {
     private var sipService: SipForegroundService? = null
     private var serviceBound = false
     private var pendingAccount: SipAccount? = null
+    private var pendingAudioRoute: CallAudioRoute? = null
 
     private val stateListener: (SipUiState) -> Unit = { sipUiState = it }
     private val historyListener: () -> Unit = { callHistory = historyStore.load() }
@@ -89,6 +90,18 @@ class MainActivity : ComponentActivity() {
             requestNotificationPermission(account)
         } else if (!granted) {
             Toast.makeText(this, "Mikrofon jest wymagany do połączeń SIP.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private val bluetoothConnectPermissionRequest = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val route = pendingAudioRoute
+        pendingAudioRoute = null
+        if (granted && route != null) {
+            sipService?.setAudioRoute(route)
+        } else if (!granted) {
+            Toast.makeText(this, "Zezwól na dostęp do urządzeń Bluetooth, aby używać zestawu słuchawkowego.", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -138,7 +151,7 @@ class MainActivity : ComponentActivity() {
                     onHangup = { sipService?.hangup() },
                     onMutedChanged = { sipService?.setMuted(it) },
                     onSpeakerChanged = { sipService?.setSpeakerEnabled(it) },
-                    onAudioRouteChanged = { sipService?.setAudioRoute(it) }
+                    onAudioRouteChanged = ::selectAudioRoute
                 )
             }
         }
@@ -162,6 +175,19 @@ class MainActivity : ComponentActivity() {
             sipService = null
         }
         super.onStop()
+    }
+
+    private fun selectAudioRoute(route: CallAudioRoute) {
+        if (
+            route == CallAudioRoute.BLUETOOTH &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingAudioRoute = route
+            bluetoothConnectPermissionRequest.launch(Manifest.permission.BLUETOOTH_CONNECT)
+            return
+        }
+        sipService?.setAudioRoute(route)
     }
 
     private fun connectWithAudioPermission(account: SipAccount) {
