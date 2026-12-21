@@ -228,13 +228,7 @@ class AudioRouteController(context: Context) {
     }
 
     private fun isBluetoothCommunicationDevice(type: Int): Boolean =
-        type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
-            (Build.VERSION.SDK_INT < Build.VERSION_CODES.S &&
-                type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP) ||
-            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                type == AudioDeviceInfo.TYPE_BLE_HEADSET) ||
-            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
-                type == AudioDeviceInfo.TYPE_HEARING_AID)
+        AudioRoutePolicy.isBluetoothVoiceDevice(type, Build.VERSION.SDK_INT)
 
     private fun currentRoute(): CallAudioRoute {
         if (!callActive) return CallAudioRoute.DEFAULT
