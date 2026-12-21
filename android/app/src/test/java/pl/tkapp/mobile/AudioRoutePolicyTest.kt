@@ -39,4 +39,32 @@ class AudioRoutePolicyTest {
     fun returnsNullWhenNoRouteIsAvailable() {
         assertNull(AudioRoutePolicy.fallback(CallAudioRoute.BLUETOOTH, emptySet()))
     }
+
+    @Test
+    fun legacyA2dpMediaOutputIsNotAdvertisedAsVoiceRoute() {
+        assertEquals(false, AudioRoutePolicy.isBluetoothVoiceDevice(
+            android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+            android.os.Build.VERSION_CODES.R
+        ))
+    }
+
+    @Test
+    fun legacyScoHeadsetIsAcceptedAsVoiceRoute() {
+        assertEquals(true, AudioRoutePolicy.isBluetoothVoiceDevice(
+            android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+            android.os.Build.VERSION_CODES.R
+        ))
+    }
+
+    @Test
+    fun bleHeadsetIsAcceptedOnlyOnAndroid12AndNewer() {
+        assertEquals(true, AudioRoutePolicy.isBluetoothVoiceDevice(
+            android.media.AudioDeviceInfo.TYPE_BLE_HEADSET,
+            android.os.Build.VERSION_CODES.S
+        ))
+        assertEquals(false, AudioRoutePolicy.isBluetoothVoiceDevice(
+            android.media.AudioDeviceInfo.TYPE_BLE_HEADSET,
+            android.os.Build.VERSION_CODES.R
+        ))
+    }
 }
